@@ -1,0 +1,7 @@
+{
+  "name": "alpha-butler-backend",
+  "private": true,
+  "prisma": {
+    "seed": "python prisma/seed.py"
+  }
+}

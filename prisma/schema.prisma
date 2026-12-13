@@ -1,0 +1,112 @@
+generator client {
+  provider             = "prisma-client-py"
+  interface            = "asyncio"
+  recursive_type_depth = 5
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum RoomStatus {
+  OCCUPIED
+  DIRTY
+  READY
+}
+
+enum StaffRole {
+  ATTENDANT
+  SUPERVISOR
+}
+
+enum TaskKind {
+  CLEANING
+  GUEST_REQUEST
+}
+
+enum GuestActionType {
+  TASK
+  NOTE
+  SKIP_CLEAN
+}
+
+enum ReviewStatus {
+  AUTO_APPROVED
+  NEEDS_REVIEW
+  APPROVED
+  DISMISSED
+}
+
+enum BookingEventType {
+  CHECKIN
+  CHECKOUT
+}
+
+enum EventProcessingStatus {
+  APPLIED
+  IGNORED_DUPLICATE
+  IGNORED_STALE
+}
+
+model Room {
+  id                 String         @id @default(cuid())
+  number             String         @unique
+  floor              Int
+  status             RoomStatus     @default(READY)
+  isArrivingToday    Boolean        @default(false)
+  assignedToId       String?
+  assignedTo         Staff?         @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  lastBookingEventAt DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  tasks              Task[]
+  guestRequests      GuestRequest[]
+
+  @@index([number])
+}
+
+model Staff {
+  id        String    @id @default(cuid())
+  name      String
+  role      StaffRole
+  createdAt DateTime  @default(now())
+  rooms     Room[]
+}
+
+model Task {
+  id                   String        @id @default(cuid())
+  roomId               String
+  room                 Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  kind                 TaskKind
+  title                String
+  isComplete           Boolean       @default(false)
+  sourceGuestRequestId String?
+  sourceGuestRequest   GuestRequest? @relation(fields: [sourceGuestRequestId], references: [id], onDelete: SetNull)
+  createdAt            DateTime      @default(now())
+  completedAt          DateTime?
+}
+
+model GuestRequest {
+  id         String          @id @default(cuid())
+  roomId     String?
+  room       Room?           @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  rawMessage String          @db.Text
+  actionType GuestActionType
+  confidence Float
+  status     ReviewStatus
+  createdAt  DateTime        @default(now())
+  resolvedAt DateTime?
+  tasks      Task[]
+}
+
+model BookingEvent {
+  id              String                @id @default(cuid())
+  externalEventId String                @unique
+  type            BookingEventType
+  roomNumber      String
+  occurredAt      DateTime
+  receivedAt      DateTime              @default(now())
+  status          EventProcessingStatus
+}

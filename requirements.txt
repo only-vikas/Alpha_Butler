@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+prisma
+pydantic
+pydantic-settings
+python-dotenv
+httpx
+sse-starlette
+pytest
+pytest-asyncio

@@ -20,7 +20,13 @@ env/
 .prisma/
 prisma/generated/
 app/generated/
+
+# Frontend / Node artifacts
 node_modules/
+dist/
+build/
+.next/
+.vite/
 
 # Logs
 *.log
